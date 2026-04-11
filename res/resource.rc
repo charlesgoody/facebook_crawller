@@ -1,0 +1,45 @@
+#include "../include/resource.h"
+#include <windows.h>
+#include <commctrl.h>
+
+// Embed manifest so comctl32 v6 visual styles activate automatically
+1 RT_MANIFEST "FBPostScraper.manifest"
+
+// ── Main window ─────────────────────────────────────────────────────────────
+// We use a plain overlapped window (not a dialog) created in code,
+// but we define the control layout here for reference and for
+// CreateDialogParam-based hosts if needed.
+//
+// Layout (pixels at 96 dpi):
+//   [0,0 .. 1200,800]
+//   Top bar  (y=5..35):   URL edit (x=5..900) | Go (910) | Scrape (990) | Export (1070) | Clear (1150)
+//   Browser  (y=40..560): x=5..780
+//   ListView (y=565..795): x=5..780
+//   Debug    (y=40..795): x=785..1195
+
+IDD_MAIN_DIALOG DIALOGEX 0, 0, 800, 540
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX
+EXSTYLE WS_EX_APPWINDOW
+CAPTION "FB Post Reaction Inspector"
+FONT 9, "Segoe UI"
+BEGIN
+    // URL input
+    EDITTEXT        IDC_URL_EDIT,       5,   5, 570, 14, ES_AUTOHSCROLL | WS_TABSTOP
+    // Buttons
+    PUSHBUTTON      "Go",               IDC_GO_BUTTON,      580,  5,  40, 14, WS_TABSTOP
+    PUSHBUTTON      "Scrape",           IDC_SCRAPE_BUTTON,  625,  5,  50, 14, WS_TABSTOP
+    PUSHBUTTON      "Export CSV",       IDC_EXPORT_BUTTON,  680,  5,  55, 14, WS_TABSTOP
+    PUSHBUTTON      "Clear",            IDC_CLEAR_BUTTON,   740,  5,  40, 14, WS_TABSTOP
+
+    // Browser placeholder (WebView2 will be parented here)
+    LTEXT           "",                 IDC_BROWSER_PLACEHOLDER, 5, 24, 520, 340
+
+    // Result ListView
+    CONTROL         "",                 IDC_RESULT_LIST, "SysListView32",
+                    LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | WS_BORDER | WS_TABSTOP,
+                    5, 370, 520, 165
+
+    // Debug log (read-only multiline edit)
+    EDITTEXT        IDC_DEBUG_EDIT,     530, 24, 265, 511,
+                    ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | WS_VSCROLL | WS_BORDER
+END

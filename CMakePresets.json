@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+
+  "configurePresets": [
+    {
+      "name": "windows-msvc-x64",
+      "displayName": "Windows MSVC x64",
+      "description": "Configure with Ninja using MSVC x64 toolchain",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/windows-msvc-x64-release",
+      "architecture": {
+        "value": "x64",
+        "strategy": "external"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_COMPILER":   "cl.exe",
+        "CMAKE_CXX_COMPILER": "cl.exe",
+        "CMAKE_RC_COMPILER":  "rc.exe"
+      }
+    }
+  ],
+
+  "buildPresets": [
+    {
+      "name": "build-windows-msvc-x64-release",
+      "displayName": "Build Release (MSVC x64)",
+      "configurePreset": "windows-msvc-x64",
+      "configuration": "Release"
+    }
+  ]
+}
