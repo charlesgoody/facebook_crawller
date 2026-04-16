@@ -5,18 +5,25 @@
 
 class Scraper {
 public:
-    // Returns the JS snippet to inject.
-    // The script calls window.chrome.webview.postMessage with a pipe-delimited
-    // list of profile URLs, prefixed with "SCRAPED|".
+    // One-shot extraction: scan DOM for profile links and post SCRAPED|... message.
     static std::wstring GetExtractionScript();
 
-    // Parse the raw postMessage payload into ResultRows.
-    // Expected format: "SCRAPED|url1|url2|..."
+    // Auto-scroll: clicks "View more comments" buttons, scrolls page, extracts
+    // links across multiple rounds. Posts SCRAPED|... messages incrementally and
+    // AUTO_SCROLL_DONE|<total> when finished.
+    static std::wstring GetAutoScrollScript();
+
+    // Diagnostic: reports DOM stats without filtering. Posts DIAG|... message.
+    static std::wstring GetDiagnosticScript();
+
+    // Parse SCRAPED| payload into ResultRows.
     static std::vector<ResultRow> ParsePayload(const std::wstring& payload);
 
-    // Normalize and deduplicate a list of ResultRows.
+    // Deduplicate a list of ResultRows by profileUrl.
     static std::vector<ResultRow> Deduplicate(std::vector<ResultRow> rows);
 
-    // Returns true if the payload string is a scraper result message.
+    // Message-type predicates
     static bool IsScrapePayload(const std::wstring& payload);
+    static bool IsAutoScrollDone(const std::wstring& payload);
+    static bool IsDiagPayload(const std::wstring& payload);
 };

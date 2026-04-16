@@ -133,10 +133,28 @@ void WebViewHost::RegisterCallbacks() {
                 if (Scraper::IsScrapePayload(payload)) {
                     auto rows = Scraper::ParsePayload(payload);
                     rows = Scraper::Deduplicate(std::move(rows));
-                    m_state->Log(std::to_wstring(rows.size()) + L" profile URLs extracted.");
+                    m_state->Log(std::to_wstring(rows.size()) + L" profile URL(s) found this pass.");
                     for (auto& r : rows) {
                         m_state->AddResult(std::move(r));
                     }
+                } else if (Scraper::IsAutoScrollDone(payload)) {
+                    // AUTO_SCROLL_DONE|<total>
+                    auto pos = payload.find(L'|');
+                    std::wstring total = (pos != std::wstring::npos) ? payload.substr(pos + 1) : L"?";
+                    m_state->Log(L"Auto-scroll finished. Total unique profiles: " + total);
+                } else if (Scraper::IsDiagPayload(payload)) {
+                    // Pretty-print diagnostic result in the log pane
+                    m_state->Log(L"── Diagnostic ──");
+                    // Split on | and log each field on its own line
+                    size_t pos = 0, next;
+                    bool first = true;
+                    while ((next = payload.find(L'|', pos)) != std::wstring::npos) {
+                        if (!first) m_state->Log(L"  " + payload.substr(pos, next - pos));
+                        first = false;
+                        pos = next + 1;
+                    }
+                    if (pos < payload.size()) m_state->Log(L"  " + payload.substr(pos));
+                    m_state->Log(L"────────────────");
                 }
                 return S_OK;
             }).Get(), nullptr);

@@ -21,16 +21,18 @@
 static AppState     g_state;
 static WebViewHost* g_webview = nullptr;
 
-static HWND g_hWnd       = nullptr;
-static HWND g_hUrlEdit   = nullptr;
-static HWND g_hGoBtn     = nullptr;
-static HWND g_hScrapeBtn = nullptr;
-static HWND g_hExportBtn = nullptr;
-static HWND g_hClearBtn  = nullptr;
-static HWND g_hBrowser   = nullptr;
-static HWND g_hList      = nullptr;
-static HWND g_hDebug     = nullptr;
-static HWND g_hStatusBar = nullptr;
+static HWND g_hWnd            = nullptr;
+static HWND g_hUrlEdit        = nullptr;
+static HWND g_hGoBtn          = nullptr;
+static HWND g_hScrapeBtn      = nullptr;
+static HWND g_hAutoScrapeBtn  = nullptr;
+static HWND g_hDiagnoseBtn    = nullptr;
+static HWND g_hExportBtn      = nullptr;
+static HWND g_hClearBtn       = nullptr;
+static HWND g_hBrowser        = nullptr;
+static HWND g_hList           = nullptr;
+static HWND g_hDebug          = nullptr;
+static HWND g_hStatusBar      = nullptr;
 
 // Font handles — created once, deleted on WM_DESTROY
 static HFONT g_hUiFont    = nullptr;
@@ -38,19 +40,21 @@ static HFONT g_hDebugFont = nullptr;
 
 // ── Layout constants ──────────────────────────────────────────────────────────
 // Top toolbar
-static constexpr int kPad        = 12;   // general padding
-static constexpr int kTopBarH    = 66;   // toolbar area height (px)
-static constexpr int kBtnH       = 38;   // button / input height
-static constexpr int kBtnGoW     =  72;
-static constexpr int kBtnScrapeW = 140;
-static constexpr int kBtnExportW = 118;
-static constexpr int kBtnClearW  =  80;
+static constexpr int kPad             = 10;   // general padding
+static constexpr int kTopBarH         = 66;   // toolbar area height (px)
+static constexpr int kBtnH            = 38;   // button / input height
+static constexpr int kBtnGoW          =  64;
+static constexpr int kBtnScrapeW      = 110;
+static constexpr int kBtnAutoScrapeW  = 120;
+static constexpr int kBtnDiagnoseW    =  80;
+static constexpr int kBtnExportW      = 100;
+static constexpr int kBtnClearW       =  70;
 // Right debug pane
-static constexpr int kDebugW     = 340;
+static constexpr int kDebugW          = 340;
 // Bottom result list
-static constexpr int kListH      = 215;
+static constexpr int kListH           = 215;
 // Status bar height (auto-sized by CreateStatusWindow)
-static int           kStatusH    = 22;
+static int           kStatusH         = 22;
 
 // Toolbar background colour
 static const COLORREF kToolbarBg = RGB(235, 240, 248); // light blue-grey
@@ -144,17 +148,20 @@ static void DoLayout(HWND hWnd) {
     // Toolbar row: vertically centered inside kTopBarH
     int btnY = (kTopBarH - kBtnH) / 2;
 
-    // Fixed button area width (Go + Scrape + Export + Clear + gaps between)
-    int fixedBtnsW = kBtnGoW + kBtnScrapeW + kBtnExportW + kBtnClearW + 3 * kPad;
+    // Fixed button area width (all buttons + gaps)
+    int fixedBtnsW = kBtnGoW + kBtnScrapeW + kBtnAutoScrapeW + kBtnDiagnoseW
+                   + kBtnExportW + kBtnClearW + 5 * kPad;
     int urlW = contentW - kPad - fixedBtnsW - kPad;
-    if (urlW < 120) urlW = 120;
+    if (urlW < 100) urlW = 100;
 
     int x = kPad;
-    SetWindowPos(g_hUrlEdit,   nullptr, x, btnY, urlW,        kBtnH, SWP_NOZORDER); x += urlW + kPad;
-    SetWindowPos(g_hGoBtn,     nullptr, x, btnY, kBtnGoW,     kBtnH, SWP_NOZORDER); x += kBtnGoW + kPad;
-    SetWindowPos(g_hScrapeBtn, nullptr, x, btnY, kBtnScrapeW, kBtnH, SWP_NOZORDER); x += kBtnScrapeW + kPad;
-    SetWindowPos(g_hExportBtn, nullptr, x, btnY, kBtnExportW, kBtnH, SWP_NOZORDER); x += kBtnExportW + kPad;
-    SetWindowPos(g_hClearBtn,  nullptr, x, btnY, kBtnClearW,  kBtnH, SWP_NOZORDER);
+    SetWindowPos(g_hUrlEdit,        nullptr, x, btnY, urlW,               kBtnH, SWP_NOZORDER); x += urlW + kPad;
+    SetWindowPos(g_hGoBtn,          nullptr, x, btnY, kBtnGoW,            kBtnH, SWP_NOZORDER); x += kBtnGoW + kPad;
+    SetWindowPos(g_hScrapeBtn,      nullptr, x, btnY, kBtnScrapeW,        kBtnH, SWP_NOZORDER); x += kBtnScrapeW + kPad;
+    SetWindowPos(g_hAutoScrapeBtn,  nullptr, x, btnY, kBtnAutoScrapeW,    kBtnH, SWP_NOZORDER); x += kBtnAutoScrapeW + kPad;
+    SetWindowPos(g_hDiagnoseBtn,    nullptr, x, btnY, kBtnDiagnoseW,      kBtnH, SWP_NOZORDER); x += kBtnDiagnoseW + kPad;
+    SetWindowPos(g_hExportBtn,      nullptr, x, btnY, kBtnExportW,        kBtnH, SWP_NOZORDER); x += kBtnExportW + kPad;
+    SetWindowPos(g_hClearBtn,       nullptr, x, btnY, kBtnClearW,         kBtnH, SWP_NOZORDER);
 
     // Content rows
     int contentY = kTopBarH + kPad;
@@ -226,9 +233,17 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
             WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | WS_TABSTOP,
             0,0,10,10, hWnd, (HMENU)IDC_GO_BUTTON, hInst, nullptr);
 
-        g_hScrapeBtn = CreateWindowW(L"BUTTON", L"Scrape Reactions",
+        g_hScrapeBtn = CreateWindowW(L"BUTTON", L"Scrape",
             WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | WS_TABSTOP,
             0,0,10,10, hWnd, (HMENU)IDC_SCRAPE_BUTTON, hInst, nullptr);
+
+        g_hAutoScrapeBtn = CreateWindowW(L"BUTTON", L"Auto Scrape",
+            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | WS_TABSTOP,
+            0,0,10,10, hWnd, (HMENU)IDC_AUTO_SCRAPE_BUTTON, hInst, nullptr);
+
+        g_hDiagnoseBtn = CreateWindowW(L"BUTTON", L"Diagnose",
+            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | WS_TABSTOP,
+            0,0,10,10, hWnd, (HMENU)IDC_DIAGNOSE_BUTTON, hInst, nullptr);
 
         g_hExportBtn = CreateWindowW(L"BUTTON", L"Export CSV",
             WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | WS_TABSTOP,
@@ -270,10 +285,12 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
         g_hDebugFont = CreateScaledFont(hWnd, 10, true);
 
         ApplyFont(g_hUrlEdit,   g_hUiFont);
-        ApplyFont(g_hGoBtn,     g_hUiFont);
-        ApplyFont(g_hScrapeBtn, g_hUiFont);
-        ApplyFont(g_hExportBtn, g_hUiFont);
-        ApplyFont(g_hClearBtn,  g_hUiFont);
+        ApplyFont(g_hGoBtn,         g_hUiFont);
+        ApplyFont(g_hScrapeBtn,     g_hUiFont);
+        ApplyFont(g_hAutoScrapeBtn, g_hUiFont);
+        ApplyFont(g_hDiagnoseBtn,   g_hUiFont);
+        ApplyFont(g_hExportBtn,     g_hUiFont);
+        ApplyFont(g_hClearBtn,      g_hUiFont);
         ApplyFont(g_hList,      g_hUiFont);
         ApplyFont(g_hStatusBar, g_hUiFont);
         ApplyFont(g_hDebug,     g_hDebugFont);
@@ -374,11 +391,44 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
                 g_state.Log(L"WebView2 not ready.");
                 break;
             }
-            g_state.Log(L"Injecting extraction script ...");
+            g_state.Log(L"Running one-shot extraction ...");
             if (g_hStatusBar) SetWindowTextW(g_hStatusBar, L"  Scraping...");
             g_webview->ExecuteScript(Scraper::GetExtractionScript(),
                 [](const std::wstring& r) {
-                    g_state.Log(L"Script result: " + r);
+                    g_state.Log(L"Script returned: " + r);
+                    if (g_hStatusBar) SetWindowTextW(g_hStatusBar, L"  Scrape complete.");
+                });
+            break;
+        }
+
+        case IDC_AUTO_SCRAPE_BUTTON: {
+            if (!g_webview || !g_webview->IsReady()) {
+                g_state.Log(L"WebView2 not ready.");
+                break;
+            }
+            g_state.Log(L"Auto-scroll started — clicking 'View more' and scrolling ...");
+            if (g_hStatusBar) SetWindowTextW(g_hStatusBar, L"  Auto-scrolling...");
+            // Disable button to prevent double-start
+            EnableWindow(g_hAutoScrapeBtn, FALSE);
+            g_webview->ExecuteScript(Scraper::GetAutoScrollScript(),
+                [](const std::wstring& r) {
+                    g_state.Log(L"Auto-scroll script launched: " + r);
+                    // Button re-enabled when AUTO_SCROLL_DONE arrives in WebViewHost
+                    if (g_hAutoScrapeBtn) EnableWindow(g_hAutoScrapeBtn, TRUE);
+                    if (g_hStatusBar) SetWindowTextW(g_hStatusBar, L"  Auto-scroll running...");
+                });
+            break;
+        }
+
+        case IDC_DIAGNOSE_BUTTON: {
+            if (!g_webview || !g_webview->IsReady()) {
+                g_state.Log(L"WebView2 not ready.");
+                break;
+            }
+            g_state.Log(L"Running diagnostic scan ...");
+            g_webview->ExecuteScript(Scraper::GetDiagnosticScript(),
+                [](const std::wstring& r) {
+                    g_state.Log(L"Diagnostic script launched: " + r);
                 });
             break;
         }

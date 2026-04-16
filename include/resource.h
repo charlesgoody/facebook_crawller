@@ -12,6 +12,8 @@
 #define IDC_BROWSER_PLACEHOLDER 1006
 #define IDC_RESULT_LIST         1007
 #define IDC_DEBUG_EDIT          1008
+#define IDC_AUTO_SCRAPE_BUTTON  1009
+#define IDC_DIAGNOSE_BUTTON     1010
 
 // Menu (future)
 #define IDR_MAIN_MENU           201
