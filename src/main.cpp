@@ -24,8 +24,8 @@ static WebViewHost* g_webview = nullptr;
 static HWND g_hWnd            = nullptr;
 static HWND g_hUrlEdit        = nullptr;
 static HWND g_hGoBtn          = nullptr;
-static HWND g_hScrapeBtn      = nullptr;
-static HWND g_hAutoScrapeBtn  = nullptr;
+static HWND g_hCrawlBtn       = nullptr;
+static HWND g_hAutoCrawlBtn   = nullptr;
 static HWND g_hDiagnoseBtn    = nullptr;
 static HWND g_hExportBtn      = nullptr;
 static HWND g_hClearBtn       = nullptr;
@@ -47,15 +47,15 @@ static constexpr int kPad             = 10;   // general padding
 static constexpr int kTopBarH         = 66;   // toolbar area height (px)
 static constexpr int kBtnH            = 38;   // button / input height
 static constexpr int kBtnGoW          =  64;
-static constexpr int kBtnScrapeW      = 110;
-static constexpr int kBtnAutoScrapeW  = 120;
+static constexpr int kBtnCrawlW       = 110;
+static constexpr int kBtnAutoCrawlW   = 120;
 static constexpr int kBtnDiagnoseW    =  80;
 static constexpr int kBtnExportW      = 100;
 static constexpr int kBtnClearW       =  70;
 // Right debug pane
-static constexpr int kDebugW          = 340;
+static constexpr int kDebugW          = 260;
 // Bottom result list
-static constexpr int kListH           = 215;
+static constexpr int kListH           = 160;
 // Status bar height (auto-sized by CreateStatusWindow)
 static int           kStatusH         = 22;
 
@@ -152,7 +152,7 @@ static void DoLayout(HWND hWnd) {
     int btnY = (kTopBarH - kBtnH) / 2;
 
     // Fixed button area width (all buttons + gaps)
-    int fixedBtnsW = kBtnGoW + kBtnScrapeW + kBtnAutoScrapeW + kBtnDiagnoseW
+    int fixedBtnsW = kBtnGoW + kBtnCrawlW + kBtnAutoCrawlW + kBtnDiagnoseW
                    + kBtnExportW + kBtnClearW + 5 * kPad;
     int urlW = contentW - kPad - fixedBtnsW - kPad;
     if (urlW < 100) urlW = 100;
@@ -160,8 +160,8 @@ static void DoLayout(HWND hWnd) {
     int x = kPad;
     SetWindowPos(g_hUrlEdit,        nullptr, x, btnY, urlW,               kBtnH, SWP_NOZORDER); x += urlW + kPad;
     SetWindowPos(g_hGoBtn,          nullptr, x, btnY, kBtnGoW,            kBtnH, SWP_NOZORDER); x += kBtnGoW + kPad;
-    SetWindowPos(g_hScrapeBtn,      nullptr, x, btnY, kBtnScrapeW,        kBtnH, SWP_NOZORDER); x += kBtnScrapeW + kPad;
-    SetWindowPos(g_hAutoScrapeBtn,  nullptr, x, btnY, kBtnAutoScrapeW,    kBtnH, SWP_NOZORDER); x += kBtnAutoScrapeW + kPad;
+    SetWindowPos(g_hCrawlBtn,       nullptr, x, btnY, kBtnCrawlW,         kBtnH, SWP_NOZORDER); x += kBtnCrawlW + kPad;
+    SetWindowPos(g_hAutoCrawlBtn,   nullptr, x, btnY, kBtnAutoCrawlW,     kBtnH, SWP_NOZORDER); x += kBtnAutoCrawlW + kPad;
     SetWindowPos(g_hDiagnoseBtn,    nullptr, x, btnY, kBtnDiagnoseW,      kBtnH, SWP_NOZORDER); x += kBtnDiagnoseW + kPad;
     SetWindowPos(g_hExportBtn,      nullptr, x, btnY, kBtnExportW,        kBtnH, SWP_NOZORDER); x += kBtnExportW + kPad;
     SetWindowPos(g_hClearBtn,       nullptr, x, btnY, kBtnClearW,         kBtnH, SWP_NOZORDER);
@@ -236,13 +236,13 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
             WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | WS_TABSTOP,
             0,0,10,10, hWnd, (HMENU)IDC_GO_BUTTON, hInst, nullptr);
 
-        g_hScrapeBtn = CreateWindowW(L"BUTTON", L"Scrape",
+        g_hCrawlBtn = CreateWindowW(L"BUTTON", L"Crawl",
             WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | WS_TABSTOP,
-            0,0,10,10, hWnd, (HMENU)IDC_SCRAPE_BUTTON, hInst, nullptr);
+            0,0,10,10, hWnd, (HMENU)IDC_CRAWL_BUTTON, hInst, nullptr);
 
-        g_hAutoScrapeBtn = CreateWindowW(L"BUTTON", L"Auto Scrape",
+        g_hAutoCrawlBtn = CreateWindowW(L"BUTTON", L"Auto Crawl",
             WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | WS_TABSTOP,
-            0,0,10,10, hWnd, (HMENU)IDC_AUTO_SCRAPE_BUTTON, hInst, nullptr);
+            0,0,10,10, hWnd, (HMENU)IDC_AUTO_CRAWL_BUTTON, hInst, nullptr);
 
         g_hDiagnoseBtn = CreateWindowW(L"BUTTON", L"Diagnose",
             WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | WS_TABSTOP,
@@ -289,8 +289,8 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
 
         ApplyFont(g_hUrlEdit,   g_hUiFont);
         ApplyFont(g_hGoBtn,         g_hUiFont);
-        ApplyFont(g_hScrapeBtn,     g_hUiFont);
-        ApplyFont(g_hAutoScrapeBtn, g_hUiFont);
+        ApplyFont(g_hCrawlBtn,      g_hUiFont);
+        ApplyFont(g_hAutoCrawlBtn,  g_hUiFont);
         ApplyFont(g_hDiagnoseBtn,   g_hUiFont);
         ApplyFont(g_hExportBtn,     g_hUiFont);
         ApplyFont(g_hClearBtn,      g_hUiFont);
@@ -307,11 +307,11 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
         };
         g_state.onAutoScrollDone = []() {
             g_autoScrollRunning = false;
-            if (g_hAutoScrapeBtn) {
-                SetWindowTextW(g_hAutoScrapeBtn, L"Auto Scrape");
-                EnableWindow(g_hAutoScrapeBtn, TRUE);
+            if (g_hAutoCrawlBtn) {
+                SetWindowTextW(g_hAutoCrawlBtn, L"Auto Crawl");
+                EnableWindow(g_hAutoCrawlBtn, TRUE);
             }
-            if (g_hStatusBar) SetWindowTextW(g_hStatusBar, L"  Auto-scroll complete.");
+            if (g_hStatusBar) SetWindowTextW(g_hStatusBar, L"  Auto-crawl complete.");
         };
 
         // WebView2
@@ -326,7 +326,7 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
             g_webview->ResizeTo(brc);
         });
 
-        g_state.Log(L"FB Post Reaction Inspector started.");
+        g_state.Log(L"FB URL Crawler started.");
         g_state.Log(L"Session: " + Utils::GetExeDir() + L"\\FB_SessionData");
         return 0;
     }
@@ -397,22 +397,22 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
             break;
         }
 
-        case IDC_SCRAPE_BUTTON: {
+        case IDC_CRAWL_BUTTON: {
             if (!g_webview || !g_webview->IsReady()) {
                 g_state.Log(L"WebView2 not ready.");
                 break;
             }
             g_state.Log(L"Running one-shot extraction ...");
-            if (g_hStatusBar) SetWindowTextW(g_hStatusBar, L"  Scraping...");
+            if (g_hStatusBar) SetWindowTextW(g_hStatusBar, L"  Crawling...");
             g_webview->ExecuteScript(Scraper::GetExtractionScript(),
                 [](const std::wstring& r) {
                     g_state.Log(L"Script returned: " + r);
-                    if (g_hStatusBar) SetWindowTextW(g_hStatusBar, L"  Scrape complete.");
+                    if (g_hStatusBar) SetWindowTextW(g_hStatusBar, L"  Crawl complete.");
                 });
             break;
         }
 
-        case IDC_AUTO_SCRAPE_BUTTON: {
+        case IDC_AUTO_CRAWL_BUTTON: {
             if (!g_webview || !g_webview->IsReady()) {
                 g_state.Log(L"WebView2 not ready.");
                 break;
@@ -421,17 +421,17 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
                 // Stop: inject flag into JS and disable button until JS confirms
                 g_state.Log(L"Stop requested — waiting for current tick to finish...");
                 if (g_hStatusBar) SetWindowTextW(g_hStatusBar, L"  Stopping...");
-                EnableWindow(g_hAutoScrapeBtn, FALSE);
+                EnableWindow(g_hAutoCrawlBtn, FALSE);
                 g_webview->ExecuteScript(Scraper::GetAutoScrollStopScript());
             } else {
                 // Start
                 g_autoScrollRunning = true;
-                SetWindowTextW(g_hAutoScrapeBtn, L"Stop");
-                g_state.Log(L"Auto-scroll started — clicking 'View more' and scrolling ...");
-                if (g_hStatusBar) SetWindowTextW(g_hStatusBar, L"  Auto-scrolling...");
+                SetWindowTextW(g_hAutoCrawlBtn, L"Stop");
+                g_state.Log(L"Auto-crawl started — clicking 'View more' and scrolling ...");
+                if (g_hStatusBar) SetWindowTextW(g_hStatusBar, L"  Auto-crawling...");
                 g_webview->ExecuteScript(Scraper::GetAutoScrollScript(),
                     [](const std::wstring& r) {
-                        g_state.Log(L"Auto-scroll script launched: " + r);
+                        g_state.Log(L"Auto-crawl script launched: " + r);
                     });
             }
             break;
@@ -514,15 +514,15 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
     wc.hInstance     = hInstance;
     wc.hCursor       = LoadCursorW(nullptr, IDC_ARROW);
     wc.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
-    wc.lpszClassName = L"FBPostScraper_MainWnd";
+    wc.lpszClassName = L"FBUrlCrawler_MainWnd";
     wc.hIcon         = LoadIconW(nullptr, IDI_APPLICATION);
     wc.hIconSm       = LoadIconW(nullptr, IDI_APPLICATION);
     RegisterClassExW(&wc);
 
     g_hWnd = CreateWindowExW(
         WS_EX_APPWINDOW,
-        L"FBPostScraper_MainWnd",
-        L"FB Post Reaction Inspector",
+        L"FBUrlCrawler_MainWnd",
+        L"FB URL Crawler",
         WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT, CW_USEDEFAULT, 1340, 860,
         nullptr, nullptr, hInstance, nullptr);
@@ -533,7 +533,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
         return 1;
     }
 
-    ShowWindow(g_hWnd, nCmdShow);
+    ShowWindow(g_hWnd, SW_SHOWMAXIMIZED);
     UpdateWindow(g_hWnd);
 
     MSG msg{};

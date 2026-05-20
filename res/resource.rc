@@ -3,7 +3,7 @@
 #include <commctrl.h>
 
 // Embed manifest so comctl32 v6 visual styles activate automatically
-1 RT_MANIFEST "FBPostScraper.manifest"
+1 RT_MANIFEST "FBUrlCrawler.manifest"
 
 // ── Main window ─────────────────────────────────────────────────────────────
 // We use a plain overlapped window (not a dialog) created in code,
@@ -20,14 +20,14 @@
 IDD_MAIN_DIALOG DIALOGEX 0, 0, 800, 540
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX
 EXSTYLE WS_EX_APPWINDOW
-CAPTION "FB Post Reaction Inspector"
+CAPTION "FB URL Crawler"
 FONT 9, "Segoe UI"
 BEGIN
     // URL input
     EDITTEXT        IDC_URL_EDIT,       5,   5, 570, 14, ES_AUTOHSCROLL | WS_TABSTOP
     // Buttons
     PUSHBUTTON      "Go",               IDC_GO_BUTTON,      580,  5,  40, 14, WS_TABSTOP
-    PUSHBUTTON      "Scrape",           IDC_SCRAPE_BUTTON,  625,  5,  50, 14, WS_TABSTOP
+    PUSHBUTTON      "Crawl",            IDC_CRAWL_BUTTON,   625,  5,  50, 14, WS_TABSTOP
     PUSHBUTTON      "Export CSV",       IDC_EXPORT_BUTTON,  680,  5,  55, 14, WS_TABSTOP
     PUSHBUTTON      "Clear",            IDC_CLEAR_BUTTON,   740,  5,  40, 14, WS_TABSTOP
 

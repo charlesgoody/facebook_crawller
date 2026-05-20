@@ -3,7 +3,7 @@ setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
 echo ============================================================
-echo  FBPostScraper - Windows MSVC Build
+echo  FBUrlCrawler - Windows MSVC Build
 echo ============================================================
 
 :: ── Locate vcvars64.bat ──────────────────────────────────────────────────────
@@ -54,6 +54,6 @@ if errorlevel 1 (
 echo.
 echo ============================================================
 echo  Build succeeded.
-echo  Output: build\windows-msvc-x64-release\FBPostScraper.exe
+echo  Output: build\windows-msvc-x64-release\FBUrlCrawler.exe
 echo ============================================================
 exit /b 0

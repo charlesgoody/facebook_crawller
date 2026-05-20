@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(FBPostScraper LANGUAGES CXX RC)
+project(FBUrlCrawler LANGUAGES CXX RC)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -41,9 +41,9 @@ set(SOURCES
 )
 
 # ── Executable ───────────────────────────────────────────────────────────────
-add_executable(FBPostScraper WIN32 ${SOURCES})
+add_executable(FBUrlCrawler WIN32 ${SOURCES})
 
-target_include_directories(FBPostScraper PRIVATE
+target_include_directories(FBUrlCrawler PRIVATE
     include
     "${WEBVIEW2_INCLUDE}"
 )
@@ -63,7 +63,7 @@ if(NOT WEBVIEW2_LIB)
 endif()
 message(STATUS "Using WebView2 lib: ${WEBVIEW2_LIB}")
 
-target_link_libraries(FBPostScraper PRIVATE
+target_link_libraries(FBUrlCrawler PRIVATE
     "${WEBVIEW2_LIB}"
     user32 gdi32 comctl32 ole32 oleaut32 shlwapi shell32 comdlg32
     uxtheme version uuid
@@ -71,18 +71,18 @@ target_link_libraries(FBPostScraper PRIVATE
 
 # Disable the auto-generated manifest — we embed our own via resource.rc
 if(MSVC)
-    target_link_options(FBPostScraper PRIVATE /MANIFEST:NO)
+    target_link_options(FBUrlCrawler PRIVATE /MANIFEST:NO)
 endif()
 
 # MSVC-specific flags
 if(MSVC)
-    target_compile_options(FBPostScraper PRIVATE
+    target_compile_options(FBUrlCrawler PRIVATE
         /W3
         /utf-8
         /MP
     )
     # Suppress noisy deprecation warnings from Win32 headers
-    target_compile_definitions(FBPostScraper PRIVATE
+    target_compile_definitions(FBUrlCrawler PRIVATE
         _CRT_SECURE_NO_WARNINGS
         WIN32_LEAN_AND_MEAN
         NOMINMAX
