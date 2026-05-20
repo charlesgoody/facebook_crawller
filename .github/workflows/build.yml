@@ -1,0 +1,100 @@
+name: Build & Release
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*.*.*']
+  pull_request:
+    branches: [master]
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      # ── 1. Checkout ──────────────────────────────────────────────────────────
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ── 2. WebView2 SDK ──────────────────────────────────────────────────────
+      # NuGet is pre-installed on windows-latest.
+      # -ExcludeVersion places the SDK at third_party/Microsoft.Web.WebView2/
+      # which matches the path expected by CMakeLists.txt.
+      - name: Install WebView2 SDK
+        shell: pwsh
+        run: |
+          nuget install Microsoft.Web.WebView2 `
+            -OutputDirectory third_party `
+            -ExcludeVersion `
+            -NonInteractive
+          Write-Output "WebView2 SDK installed at: third_party/Microsoft.Web.WebView2"
+
+      # ── 3. Build ─────────────────────────────────────────────────────────────
+      # build_windows.bat locates vcvars64.bat, configures CMake, and builds.
+      - name: Build
+        shell: cmd
+        run: build_windows.bat
+
+      # ── 4. Verify ────────────────────────────────────────────────────────────
+      - name: Verify build output
+        shell: pwsh
+        run: |
+          $exe = "build\windows-msvc-x64-release\FBUrlCrawler.exe"
+          if (-not (Test-Path $exe)) {
+            Write-Error "ERROR: $exe not found after build."
+            exit 1
+          }
+          $size = [math]::Round((Get-Item $exe).Length / 1KB, 1)
+          Write-Output "PASS: FBUrlCrawler.exe exists ($size KB)"
+
+      # ── 5. Package ───────────────────────────────────────────────────────────
+      - name: Package
+        shell: cmd
+        run: package.bat
+
+      - name: Verify package
+        shell: pwsh
+        run: |
+          $zip = "dist\FBUrlCrawler.zip"
+          if (-not (Test-Path $zip)) {
+            Write-Error "ERROR: $zip not found after packaging."
+            exit 1
+          }
+          $sizeMB = [math]::Round((Get-Item $zip).Length / 1MB, 2)
+          Write-Output "PASS: FBUrlCrawler.zip exists ($sizeMB MB)"
+
+      # ── 6. Upload artifact (every successful build) ───────────────────────
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FBUrlCrawler-windows-x64
+          path: dist/FBUrlCrawler.zip
+          retention-days: 30
+
+      # ── 7. Create GitHub Release (tag pushes only) ────────────────────────
+      - name: Create Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: FB URL Crawler ${{ github.ref_name }}
+          files: dist/FBUrlCrawler.zip
+          body: |
+            ## FB URL Crawler ${{ github.ref_name }}
+
+            ### 下載 / Download
+            下載 `FBUrlCrawler.zip`，解壓縮後直接執行 `FBUrlCrawler.exe`。
+
+            ### 系統需求 / Requirements
+            - Windows 10 / 11 (x64)
+            - Microsoft Edge WebView2 Runtime
+              - Windows 11 及已安裝 Edge 的 Windows 10 通常已內建，無需額外安裝。
+              - 若未安裝，請至 [Microsoft WebView2 下載頁](https://developer.microsoft.com/microsoft-edge/webview2/) 取得。
+
+            ### 包含內容 / Contents
+            | 檔案 | 說明 |
+            |------|------|
+            | `FBUrlCrawler.exe` | 主程式 |
+            | `msvcp140.dll` | MSVC C++ runtime |
+            | `vcruntime140.dll` | MSVC runtime |
+            | `vcruntime140_1.dll` | MSVC runtime |
+            | `README.txt` | 使用說明 |

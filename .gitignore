@@ -1,9 +1,21 @@
+## Build output
 build/
+dist/
+*.zip
+
+## Facebook session data — contains login cookies, never commit
 FB_SessionData/
+
+## Exported data — may contain personal profile URLs
+*.csv
+
+## IDE / VS artifacts
 *.user
 .vs/
 *.suo
 *.VC.db
 *.VC.opendb
 CMakeSettings.json
+
+## Local WebView2 SDK (large binary, use NuGet or env var instead)
 third_party/Microsoft.Web.WebView2/
