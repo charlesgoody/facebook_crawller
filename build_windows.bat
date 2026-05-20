@@ -1,5 +1,6 @@
 @echo off
 setlocal enabledelayedexpansion
+cd /d "%~dp0"
 
 echo ============================================================
 echo  FBPostScraper - Windows MSVC Build
@@ -35,7 +36,7 @@ if errorlevel 1 (
 :: ── Configure ────────────────────────────────────────────────────────────────
 echo.
 echo [STEP] CMake configure ...
-cmake --preset windows-msvc-x64 -S "%~dp0"
+cmake --preset windows-msvc-x64 -S .
 if errorlevel 1 (
     echo [ERROR] CMake configure failed.
     exit /b 1

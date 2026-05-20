@@ -13,6 +13,9 @@ public:
     // AUTO_SCROLL_DONE|<total> when finished.
     static std::wstring GetAutoScrollScript();
 
+    // Stop a running auto-scroll by setting window.__fbAutoScrollStop = true.
+    static std::wstring GetAutoScrollStopScript();
+
     // Diagnostic: reports DOM stats without filtering. Posts DIAG|... message.
     static std::wstring GetDiagnosticScript();
 

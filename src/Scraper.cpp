@@ -436,6 +436,7 @@ static const char kAutoScrollScript[] = R"AUTOSCROLL(
     }
 
     // ── State shared across rounds ────────────────────────────────────────────
+    window.__fbAutoScrollStop = false;
     var seen  = new Set();
     var total = 0;
     var round = 0;
@@ -486,22 +487,55 @@ static const char kAutoScrollScript[] = R"AUTOSCROLL(
         return clicked;
     }
 
-    // ── Round loop ────────────────────────────────────────────────────────────
-    function tick() {
-        var clicked = clickMoreButtons();
-        window.scrollBy(0, SCROLL_STEP);
-        collectProfiles();
-        round++;
-
-        if (round < MAX_ROUNDS) {
-            setTimeout(tick, ROUND_MS);
-        } else {
-            window.chrome.webview.postMessage('AUTO_SCROLL_DONE|' + total);
+    // ── Smart scroll: prefer dialog/popup over background page ───────────────
+    // Picks the tallest scrollable child of any open [role="dialog"] so that
+    // the reactions-list or comments panel scrolls, not the background page.
+    function smartScroll() {
+        var dialogs = document.querySelectorAll('[role="dialog"], [aria-modal="true"]');
+        for (var di = dialogs.length - 1; di >= 0; di--) {
+            var dlg = dialogs[di];
+            var best = null, bestH = 0;
+            var children = dlg.querySelectorAll('*');
+            for (var ai = 0; ai < children.length; ai++) {
+                var el = children[ai];
+                if (el.clientHeight < 100) continue;
+                if (el.scrollHeight <= el.clientHeight + 10) continue;
+                var ov = window.getComputedStyle(el).overflowY;
+                if (ov !== 'auto' && ov !== 'scroll') continue;
+                if (el.clientHeight > bestH) { best = el; bestH = el.clientHeight; }
+            }
+            if (best) {
+                best.scrollTop += SCROLL_STEP;
+                best.dispatchEvent(new Event('scroll', { bubbles: true }));
+                return true;
+            }
+            if (dlg.scrollHeight > dlg.clientHeight + 10) {
+                dlg.scrollTop += SCROLL_STEP;
+                dlg.dispatchEvent(new Event('scroll', { bubbles: true }));
+                return true;
+            }
         }
+        window.scrollBy(0, SCROLL_STEP);
+        return false;
     }
 
-    // Run first collection immediately, then start ticking
-    collectProfiles();
+    // ── Round loop ────────────────────────────────────────────────────────────
+    // collect() at the START of each tick picks up DOM nodes React rendered
+    // during the previous ROUND_MS wait (async re-render after scroll).
+    function tick() {
+        collectProfiles();
+        if (window.__fbAutoScrollStop || round >= MAX_ROUNDS) {
+            window.chrome.webview.postMessage('AUTO_SCROLL_DONE|' + total);
+            return;
+        }
+        clickMoreButtons();
+        smartScroll();
+        round++;
+        setTimeout(tick, ROUND_MS);
+    }
+
+    // Kick off: first scroll immediately, then ticks collect results each round.
+    smartScroll();
     setTimeout(tick, ROUND_MS);
 })();
 )AUTOSCROLL";
@@ -636,6 +670,10 @@ std::wstring Scraper::GetExtractionScript() {
 
 std::wstring Scraper::GetAutoScrollScript() {
     return Utils::Utf8ToWide(kAutoScrollScript);
+}
+
+std::wstring Scraper::GetAutoScrollStopScript() {
+    return L"window.__fbAutoScrollStop = true;";
 }
 
 std::wstring Scraper::GetDiagnosticScript() {

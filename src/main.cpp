@@ -38,6 +38,9 @@ static HWND g_hStatusBar      = nullptr;
 static HFONT g_hUiFont    = nullptr;
 static HFONT g_hDebugFont = nullptr;
 
+// Auto-scroll running state
+static bool g_autoScrollRunning = false;
+
 // ── Layout constants ──────────────────────────────────────────────────────────
 // Top toolbar
 static constexpr int kPad             = 10;   // general padding
@@ -302,6 +305,14 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
         g_state.onResultsChanged = []() {
             ListViewRefresh(g_hList, g_state.results);
         };
+        g_state.onAutoScrollDone = []() {
+            g_autoScrollRunning = false;
+            if (g_hAutoScrapeBtn) {
+                SetWindowTextW(g_hAutoScrapeBtn, L"Auto Scrape");
+                EnableWindow(g_hAutoScrapeBtn, TRUE);
+            }
+            if (g_hStatusBar) SetWindowTextW(g_hStatusBar, L"  Auto-scroll complete.");
+        };
 
         // WebView2
         std::wstring udFolder = Utils::GetExeDir() + L"\\FB_SessionData";
@@ -406,17 +417,23 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
                 g_state.Log(L"WebView2 not ready.");
                 break;
             }
-            g_state.Log(L"Auto-scroll started — clicking 'View more' and scrolling ...");
-            if (g_hStatusBar) SetWindowTextW(g_hStatusBar, L"  Auto-scrolling...");
-            // Disable button to prevent double-start
-            EnableWindow(g_hAutoScrapeBtn, FALSE);
-            g_webview->ExecuteScript(Scraper::GetAutoScrollScript(),
-                [](const std::wstring& r) {
-                    g_state.Log(L"Auto-scroll script launched: " + r);
-                    // Button re-enabled when AUTO_SCROLL_DONE arrives in WebViewHost
-                    if (g_hAutoScrapeBtn) EnableWindow(g_hAutoScrapeBtn, TRUE);
-                    if (g_hStatusBar) SetWindowTextW(g_hStatusBar, L"  Auto-scroll running...");
-                });
+            if (g_autoScrollRunning) {
+                // Stop: inject flag into JS and disable button until JS confirms
+                g_state.Log(L"Stop requested — waiting for current tick to finish...");
+                if (g_hStatusBar) SetWindowTextW(g_hStatusBar, L"  Stopping...");
+                EnableWindow(g_hAutoScrapeBtn, FALSE);
+                g_webview->ExecuteScript(Scraper::GetAutoScrollStopScript());
+            } else {
+                // Start
+                g_autoScrollRunning = true;
+                SetWindowTextW(g_hAutoScrapeBtn, L"Stop");
+                g_state.Log(L"Auto-scroll started — clicking 'View more' and scrolling ...");
+                if (g_hStatusBar) SetWindowTextW(g_hStatusBar, L"  Auto-scrolling...");
+                g_webview->ExecuteScript(Scraper::GetAutoScrollScript(),
+                    [](const std::wstring& r) {
+                        g_state.Log(L"Auto-scroll script launched: " + r);
+                    });
+            }
             break;
         }
 

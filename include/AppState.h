@@ -30,6 +30,10 @@ public:
     // Set by main.cpp to refresh the ListView.
     std::function<void()> onResultsChanged;
 
+    // Callback invoked when auto-scroll finishes or is stopped.
+    // Set by main.cpp to reset the Auto Scrape button.
+    std::function<void()> onAutoScrollDone;
+
     void Log(const std::wstring& msg);
     void Log(const std::string& msg);
 

@@ -142,6 +142,7 @@ void WebViewHost::RegisterCallbacks() {
                     auto pos = payload.find(L'|');
                     std::wstring total = (pos != std::wstring::npos) ? payload.substr(pos + 1) : L"?";
                     m_state->Log(L"Auto-scroll finished. Total unique profiles: " + total);
+                    if (m_state->onAutoScrollDone) m_state->onAutoScrollDone();
                 } else if (Scraper::IsDiagPayload(payload)) {
                     // Pretty-print diagnostic result in the log pane
                     m_state->Log(L"── Diagnostic ──");
