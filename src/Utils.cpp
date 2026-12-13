@@ -1,4 +1,5 @@
 #include "Utils.h"
+#include "Sanitize.h"
 #include <windows.h>
 #include <sstream>
 #include <algorithm>
@@ -59,7 +60,9 @@ std::wstring GetExeDir() {
     return path;
 }
 
-std::string CsvEscape(const std::string& field) {
+std::string CsvEscape(const std::string& rawField) {
+    // Neutralise spreadsheet formulas first (CSV / formula injection).
+    const std::string field = Sanitize::NeutralizeFormula(rawField);
     // If field contains comma, quote, or newline -> wrap in quotes and escape inner quotes
     bool needsQuotes = field.find_first_of(",\"\n\r") != std::string::npos;
     if (!needsQuotes) return field;
