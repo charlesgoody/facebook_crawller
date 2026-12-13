@@ -3,6 +3,7 @@
 #include "AppState.h"
 #include "Scraper.h"
 #include "Utils.h"
+#include "Sanitize.h"
 #include <sstream>
 
 using namespace Microsoft::WRL;
@@ -123,6 +124,17 @@ void WebViewHost::RegisterCallbacks() {
     m_webview->add_WebMessageReceived(
         Callback<ICoreWebView2WebMessageReceivedEventHandler>(
             [this](ICoreWebView2*, ICoreWebView2WebMessageReceivedEventArgs* args) -> HRESULT {
+                // Any page loaded in the WebView can call postMessage. Only
+                // accept messages from Facebook pages, where our scripts run.
+                LPWSTR source = nullptr;
+                if (FAILED(args->get_Source(&source)) || !source) return S_OK;
+                std::wstring sourceUri(source);
+                CoTaskMemFree(source);
+                if (!Sanitize::IsFacebookUrl(sourceUri)) {
+                    m_state->Log(L"Ignored web message from non-Facebook page: " + sourceUri);
+                    return S_OK;
+                }
+
                 LPWSTR msg = nullptr;
                 args->TryGetWebMessageAsString(&msg);
                 if (!msg) return S_OK;

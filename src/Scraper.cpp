@@ -1,5 +1,6 @@
 #include "Scraper.h"
 #include "Utils.h"
+#include "Sanitize.h"
 #include <unordered_set>
 
 // ── JS Extraction Script ──────────────────────────────────────────────────────
@@ -700,7 +701,9 @@ std::vector<ResultRow> Scraper::ParsePayload(const std::wstring& payload) {
     auto parts = Utils::Split(payload.substr(8), L'|');
     for (auto& p : parts) {
         auto trimmed = Utils::Trim(p);
-        if (!trimmed.empty()) {
+        // Only keep real Facebook URLs; the payload comes from page script and
+        // must not be able to smuggle local paths or other schemes in.
+        if (!trimmed.empty() && Sanitize::IsFacebookUrl(trimmed)) {
             ResultRow r;
             r.profileUrl = trimmed;
             rows.push_back(std::move(r));

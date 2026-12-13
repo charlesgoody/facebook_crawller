@@ -11,6 +11,7 @@
 #include "WebViewHost.h"
 #include "Scraper.h"
 #include "CsvExporter.h"
+#include "Sanitize.h"
 #include "Utils.h"
 
 #pragma comment(lib, "comctl32.lib")
@@ -475,9 +476,15 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
         if (nm->idFrom == IDC_RESULT_LIST && nm->code == NM_DBLCLK) {
             auto* nmi = reinterpret_cast<NMITEMACTIVATE*>(lParam);
             if (nmi->iItem >= 0 && nmi->iItem < (int)g_state.results.size()) {
-                ShellExecuteW(nullptr, L"open",
-                    g_state.results[nmi->iItem].profileUrl.c_str(),
-                    nullptr, nullptr, SW_SHOWNORMAL);
+                const std::wstring& url = g_state.results[nmi->iItem].profileUrl;
+                // Never hand an arbitrary string to ShellExecute: it would run
+                // local programs or open UNC paths. Only open Facebook URLs.
+                if (Sanitize::IsFacebookUrl(url)) {
+                    ShellExecuteW(nullptr, L"open", url.c_str(),
+                        nullptr, nullptr, SW_SHOWNORMAL);
+                } else {
+                    g_state.Log(L"Refused to open non-Facebook URL: " + url);
+                }
             }
         }
         return 0;
